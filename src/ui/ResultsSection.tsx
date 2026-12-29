@@ -3,14 +3,9 @@ import { formatDateDots } from '../domain/dates';
 import { buildMobilMessage, buildNasheMessage } from '../domain/messages';
 import { recipientLabel, withCurrentRecipient } from '../domain/recipients';
 import type { FormState, OrderRecipientsSettings, ReferenceData } from '../domain/types';
-import {
-  copyTextToClipboard,
-  downloadBlob,
-  messageShareLink,
-  shareGeneratedFile,
-} from '../integrations/browser';
+import { copyTextToClipboard, downloadBlob, messageShareLink } from '../integrations/browser';
 import { userMessage } from '../integrations/errors';
-import type { GeneratedDoc, GeneratedOrders } from '../integrations/orderService';
+import type { GeneratedOrders } from '../integrations/orderService';
 
 export interface ResultsSectionProps {
   dateIso: string;
@@ -42,18 +37,15 @@ export function ResultsSection({
   const [generating, setGenerating] = useState(false);
   const [generateError, setGenerateError] = useState<string | null>(null);
   const [copyStatus, setCopyStatus] = useState<{ mobil?: string; nashe?: string }>({});
-  const [sendStatus, setSendStatus] = useState<string | null>(null);
 
   useEffect(() => {
     setDocs(null);
     setGenerateError(null);
-    setSendStatus(null);
   }, [dateIso, form]);
 
   async function handleGenerate() {
     setGenerating(true);
     setGenerateError(null);
-    setSendStatus(null);
     try {
       const generated = await onGenerate(dateIso, form);
       setDocs(generated);
@@ -71,24 +63,6 @@ export function ResultsSection({
       ...prev,
       [kind]: ok ? 'Скопійовано' : 'Не вдалося скопіювати',
     }));
-  }
-
-  async function handleSend(doc: GeneratedDoc, recipient: string) {
-    setSendStatus(null);
-    try {
-      const result = await shareGeneratedFile(doc, recipient);
-      if (result.method === 'share') {
-        setSendStatus('Відкрито меню «Поділитися» з файлом.');
-      } else {
-        const recipientNote = recipient ? '' : ' Отримувача не вибрано.';
-        const detail = result.detail ? ` Причина: ${result.detail}.` : '';
-        setSendStatus(
-          `Файл завантажено, відкрито чат WhatsApp з отримувачем.${recipientNote}${detail}`,
-        );
-      }
-    } catch (error) {
-      setSendStatus(`Не вдалося надіслати файл: ${userMessage(error)}`);
-    }
   }
 
   const orderRecipients = withCurrentRecipient(reference.recipients.order, settings.recipientOrder);
@@ -205,12 +179,6 @@ export function ResultsSection({
           </p>
         )}
 
-        {sendStatus && (
-          <p className="hint" role="status">
-            {sendStatus}
-          </p>
-        )}
-
         {docs && (
           <div className="orders-grid">
             <article className="order-card" data-testid="order-nakaz">
@@ -220,13 +188,6 @@ export function ResultsSection({
                 <button
                   type="button"
                   className="button button--primary"
-                  onClick={() => void handleSend(docs.nakaz, settings.recipientOrder)}
-                >
-                  Надіслати Наказ
-                </button>
-                <button
-                  type="button"
-                  className="button"
                   onClick={() => downloadBlob(docs.nakaz.blob, docs.nakaz.fileName)}
                 >
                   Завантажити Наказ
@@ -240,13 +201,6 @@ export function ResultsSection({
                 <button
                   type="button"
                   className="button button--primary"
-                  onClick={() => void handleSend(docs.dobovyi, settings.recipientDaily)}
-                >
-                  Надіслати Добовий
-                </button>
-                <button
-                  type="button"
-                  className="button"
                   onClick={() => downloadBlob(docs.dobovyi.blob, docs.dobovyi.fileName)}
                 >
                   Завантажити Добовий

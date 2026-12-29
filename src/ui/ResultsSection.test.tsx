@@ -123,8 +123,10 @@ describe('ResultsSection', () => {
       '3 відділ Чергування 06.12.2026.docx',
     );
     expect(screen.getByTestId('order-dobovyi')).toHaveTextContent('ДОБОВИЙ на 06.12.2026.docx');
-    expect(screen.getByRole('button', { name: 'Надіслати Наказ' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Надіслати Добовий' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Завантажити Наказ' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Завантажити Добовий' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Надіслати Наказ' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Надіслати Добовий' })).not.toBeInTheDocument();
     expect(onGenerate).toHaveBeenCalledWith(DATE, sampleForm20261206);
   });
 
@@ -136,50 +138,12 @@ describe('ResultsSection', () => {
     expect(screen.queryByTestId('order-nakaz')).not.toBeInTheDocument();
   });
 
-  it('uses Web Share with the generated file when supported', async () => {
-    const share = vi.fn().mockResolvedValue(undefined);
-    const canShare = vi.fn().mockReturnValue(true);
-    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
-    Object.defineProperty(navigator, 'canShare', { value: canShare, configurable: true });
-
+  it('downloads the generated order when clicking the download button', async () => {
     renderResults();
     fireEvent.click(screen.getByRole('button', { name: 'Сформувати накази' }));
     await screen.findByTestId('order-nakaz');
-    fireEvent.click(screen.getByRole('button', { name: 'Надіслати Наказ' }));
-    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
-    const data = share.mock.calls[0][0];
-    expect(data.files).toHaveLength(1);
-    expect(data.files[0].name).toBe('3 відділ Чергування 06.12.2026.docx');
-    expect(await screen.findByText(/Відкрито меню «Поділитися»/)).toBeInTheDocument();
-  });
-
-  it('falls back to download + wa.me chat link with a normalized recipient', async () => {
-    renderResults();
-    fireEvent.click(screen.getByRole('button', { name: 'Сформувати накази' }));
-    await screen.findByTestId('order-nakaz');
-    fireEvent.click(screen.getByRole('button', { name: 'Надіслати Добовий' }));
-    await waitFor(() => expect(window.open).toHaveBeenCalledWith('https://wa.me/380500000004', '_blank', 'noopener,noreferrer'));
-    expect(URL.createObjectURL).toHaveBeenCalled();
-    expect(await screen.findByText(/Файл завантажено, відкрито чат WhatsApp/)).toBeInTheDocument();
-    expect(screen.getByText(/немає navigator\.share/)).toBeInTheDocument();
-  });
-
-  it('reports the Web Share rejection reason when falling back', async () => {
-    const share = vi.fn().mockRejectedValue(new Error('sharing files is not supported'));
-    const canShare = vi.fn().mockReturnValue(true);
-    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
-    Object.defineProperty(navigator, 'canShare', { value: canShare, configurable: true });
-    renderResults();
-    fireEvent.click(screen.getByRole('button', { name: 'Сформувати накази' }));
-    await screen.findByTestId('order-nakaz');
-    fireEvent.click(screen.getByRole('button', { name: 'Надіслати Наказ' }));
-    expect(await screen.findByText(/share\(.*\) помилка/)).toHaveTextContent(
-      'sharing files is not supported',
-    );
-    expect(window.open).toHaveBeenCalledWith(
-      'https://wa.me/380500000017',
-      '_blank',
-      'noopener,noreferrer',
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Завантажити Наказ' }));
+    expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
+    expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledTimes(1);
   });
 });

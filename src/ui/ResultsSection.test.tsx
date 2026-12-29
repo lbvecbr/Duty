@@ -161,5 +161,25 @@ describe('ResultsSection', () => {
     await waitFor(() => expect(window.open).toHaveBeenCalledWith('https://wa.me/380500000004', '_blank', 'noopener,noreferrer'));
     expect(URL.createObjectURL).toHaveBeenCalled();
     expect(await screen.findByText(/Файл завантажено, відкрито чат WhatsApp/)).toBeInTheDocument();
+    expect(screen.getByText(/немає navigator\.share/)).toBeInTheDocument();
+  });
+
+  it('reports the Web Share rejection reason when falling back', async () => {
+    const share = vi.fn().mockRejectedValue(new Error('sharing files is not supported'));
+    const canShare = vi.fn().mockReturnValue(true);
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+    Object.defineProperty(navigator, 'canShare', { value: canShare, configurable: true });
+    renderResults();
+    fireEvent.click(screen.getByRole('button', { name: 'Сформувати накази' }));
+    await screen.findByTestId('order-nakaz');
+    fireEvent.click(screen.getByRole('button', { name: 'Надіслати Наказ' }));
+    expect(await screen.findByText(/share\(\) помилка/)).toHaveTextContent(
+      'sharing files is not supported',
+    );
+    expect(window.open).toHaveBeenCalledWith(
+      'https://wa.me/380500000017',
+      '_blank',
+      'noopener,noreferrer',
+    );
   });
 });

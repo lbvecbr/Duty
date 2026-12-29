@@ -76,12 +76,16 @@ export function ResultsSection({
   async function handleSend(doc: GeneratedDoc, recipient: string) {
     setSendStatus(null);
     try {
-      const method = await shareGeneratedFile(doc, recipient);
-      setSendStatus(
-        method === 'share'
-          ? 'Відкрито меню «Поділитися» з файлом.'
-          : 'Файл завантажено, відкрито чат WhatsApp з отримувачем.',
-      );
+      const result = await shareGeneratedFile(doc, recipient);
+      if (result.method === 'share') {
+        setSendStatus('Відкрито меню «Поділитися» з файлом.');
+      } else {
+        const recipientNote = recipient ? '' : ' Отримувача не вибрано.';
+        const detail = result.detail ? ` Причина: ${result.detail}.` : '';
+        setSendStatus(
+          `Файл завантажено, відкрито чат WhatsApp з отримувачем.${recipientNote}${detail}`,
+        );
+      }
     } catch (error) {
       setSendStatus(`Не вдалося надіслати файл: ${userMessage(error)}`);
     }

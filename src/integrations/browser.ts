@@ -54,6 +54,17 @@ export function chatLink(phone: string): string {
   return buildWaMeChatLink(phone);
 }
 
+export interface ShareResult {
+  method: 'share' | 'download';
+  detail?: string;
+}
+
+function errorText(error: unknown): string {
+  if (!error) return 'невідома помилка';
+  if (error instanceof Error) return `${error.name}: ${error.message}`;
+  return String(error);
+}
+
 /**
  * Shares a generated `.docx` through the Web Share API when the browser can
  * share files; otherwise downloads it and opens the recipient's WhatsApp chat.
@@ -61,33 +72,64 @@ export function chatLink(phone: string): string {
 export async function shareGeneratedFile(
   file: { fileName: string; blob: Blob },
   recipientPhone: string,
-): Promise<'share' | 'download'> {
+): Promise<ShareResult> {
   const nav = navigator as Navigator & {
     canShare?: (data?: ShareData) => boolean;
     share?: (data?: ShareData) => Promise<void>;
   };
-  const fileObj =
-    typeof File !== 'undefined'
-      ? new File([file.blob], file.fileName, { type: file.blob.type })
-      : null;
+  const notes: string[] = [];
+  const hasShare = typeof nav.share === 'function';
+  const hasCanShare = typeof nav.canShare === 'function';
+  if (!hasShare) notes.push('немає navigator.share');
+  if (hasShare && !hasCanShare) notes.push('немає navigator.canShare');
 
-  if (
-    fileObj &&
-    typeof nav.share === 'function' &&
-    (typeof nav.canShare !== 'function' || nav.canShare({ files: [fileObj] }))
-  ) {
-    try {
-      await nav.share({ files: [fileObj], title: file.fileName });
-      return 'share';
-    } catch (error) {
-      if ((error as { name?: string } | null)?.name === 'AbortError') {
-        return 'share';
+  const candidates: File[] = [];
+  if (typeof File !== 'undefined') {
+    const types = [file.blob.type, 'application/octet-stream'].filter(
+      (type, index, list) => type && list.indexOf(type) === index,
+    );
+    for (const type of types) {
+      try {
+        candidates.push(new File([file.blob], file.fileName, { type }));
+      } catch (error) {
+        notes.push(`File(${type}): ${errorText(error)}`);
       }
-      // fall through to the download fallback
+    }
+  } else {
+    notes.push('немає конструктора File');
+  }
+
+  if (hasShare && candidates.length > 0) {
+    const shareable: File[] = [];
+    if (hasCanShare) {
+      for (const candidate of candidates) {
+        try {
+          const allowed = Boolean(nav.canShare({ files: [candidate] }));
+          notes.push(`canShare(${candidate.type || 'без типу'})=${allowed}`);
+          if (allowed) shareable.push(candidate);
+        } catch (error) {
+          notes.push(`canShare(${candidate.type || 'без типу'}) помилка: ${errorText(error)}`);
+        }
+      }
+    } else {
+      shareable.push(candidates[0]);
+    }
+
+    const attempts = shareable.length > 0 ? shareable : hasCanShare ? [candidates[0]] : [];
+    for (const candidate of attempts) {
+      try {
+        await nav.share!({ files: [candidate], title: file.fileName });
+        return { method: 'share' };
+      } catch (error) {
+        if ((error as { name?: string } | null)?.name === 'AbortError') {
+          return { method: 'share' };
+        }
+        notes.push(`share() помилка: ${errorText(error)}`);
+      }
     }
   }
 
   downloadBlob(file.blob, file.fileName);
   openExternal(buildWaMeChatLink(recipientPhone));
-  return 'download';
+  return { method: 'download', detail: notes.join('; ') };
 }

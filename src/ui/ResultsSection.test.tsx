@@ -173,7 +173,7 @@ describe('ResultsSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Сформувати накази' }));
     await screen.findByTestId('order-nakaz');
     fireEvent.click(screen.getByRole('button', { name: 'Надіслати Наказ' }));
-    expect(await screen.findByText(/share\(\) помилка/)).toHaveTextContent(
+    expect(await screen.findByText(/share\(.*\) помилка/)).toHaveTextContent(
       'sharing files is not supported',
     );
     expect(window.open).toHaveBeenCalledWith(

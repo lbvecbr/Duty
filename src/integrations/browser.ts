@@ -82,10 +82,20 @@ export async function shareGeneratedFile(
   const hasCanShare = typeof nav.canShare === 'function';
   if (!hasShare) notes.push('немає navigator.share');
   if (hasShare && !hasCanShare) notes.push('немає navigator.canShare');
+  if (hasShare) {
+    const activation = (navigator as Navigator & { userActivation?: { isActive?: boolean } })
+      .userActivation;
+    notes.push(
+      `activation=${activation?.isActive === undefined ? '?' : activation.isActive}, top=${
+        typeof window === 'undefined' ? '?' : window.top === window
+      }, secure=${typeof window === 'undefined' ? '?' : window.isSecureContext}`,
+    );
+  }
 
   const candidates: File[] = [];
   if (typeof File !== 'undefined') {
-    const types = [file.blob.type, 'application/octet-stream'].filter(
+    // Generic MIME first: some Android builds reject Office MIME types as blocked files.
+    const types = ['application/octet-stream', file.blob.type].filter(
       (type, index, list) => type && list.indexOf(type) === index,
     );
     for (const type of types) {
@@ -115,8 +125,9 @@ export async function shareGeneratedFile(
       shareable.push(candidates[0]);
     }
 
-    const attempts = shareable.length > 0 ? shareable : hasCanShare ? [candidates[0]] : [];
-    for (const candidate of attempts) {
+    // A rejected share() consumes the user activation, so make only one attempt.
+    const candidate = shareable[0] ?? (hasCanShare ? candidates[0] : undefined);
+    if (candidate) {
       try {
         await nav.share!({ files: [candidate], title: file.fileName });
         return { method: 'share' };
@@ -124,7 +135,7 @@ export async function shareGeneratedFile(
         if ((error as { name?: string } | null)?.name === 'AbortError') {
           return { method: 'share' };
         }
-        notes.push(`share() помилка: ${errorText(error)}`);
+        notes.push(`share(${candidate.type || 'без типу'}) помилка: ${errorText(error)}`);
       }
     }
   }

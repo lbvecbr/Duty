@@ -74,7 +74,7 @@ describe('ResultsSection', () => {
     const nashe = screen.getByTestId('nashe-message');
     expect(mobil.textContent).toContain('_*3 відділ на 06.12.2026*_');
     expect(mobil.textContent).toContain('Ресепшн: КРАВЧУК Д.О.');
-    expect(nashe.textContent).toContain('_*Добовий наряд* _*06.12.2026*_');
+    expect(nashe.textContent).toContain('_*Добовий наряд 06.12.2026*_');
     expect(nashe.textContent).toContain('  КУЗЬМЕНКО Ю.М.');
 
     const mobilLink = screen.getByRole('link', { name: 'Поділитися «Мобіл» у WhatsApp' });

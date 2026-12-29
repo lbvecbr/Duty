@@ -557,6 +557,21 @@ p {
   color: #b6a48d;
 }
 
+.field select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: none;
+}
+
+.field input[list]::-webkit-calendar-picker-indicator {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  opacity: 0 !important;
+}
+
 .field input:focus,
 .field select:focus {
   outline: none;

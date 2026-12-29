@@ -80,7 +80,7 @@ export function buildNasheMessage(input: MessageInput): string {
   const { form, dateIso } = input;
   const lines: string[] = [];
 
-  lines.push(`_*Добовий наряд* _*${formatDateDots(dateIso)}*_`);
+  lines.push(`_*Добовий наряд ${formatDateDots(dateIso)}*_`);
   lines.push(withLabel('  *Черговий ГК*', person(form.dutyGk, input)));
   lines.push(withLabel('  *Оберіг*', person(form.oberih, input, { withPhone: true })));
   lines.push('  *Група оповіщення Дніпро*');

@@ -59,6 +59,20 @@ describe('SchedulePage', () => {
     expect(screen.getByLabelText('Черговий водій')).toHaveValue('КУЗЬМЕНКО Юрій Миколайович');
   });
 
+  it('selects the whole value on focus for a filled text field only', () => {
+    renderPage({ initialDate: '2026-12-30' });
+    const filled = screen.getByLabelText('Черговий ГК') as HTMLInputElement;
+    fireEvent.change(filled, { target: { value: 'ІВАНЕНКО Максим Ігорович' } });
+    fireEvent.focus(filled);
+    expect(filled.selectionStart).toBe(0);
+    expect(filled.selectionEnd).toBe('ІВАНЕНКО Максим Ігорович'.length);
+
+    const empty = screen.getByLabelText('Водій') as HTMLInputElement;
+    fireEvent.focus(empty);
+    expect(empty.selectionStart).toBe(0);
+    expect(empty.selectionEnd).toBe(0);
+  });
+
   it('opens an empty form for a date without a row and applies the default vehicle', () => {
     renderPage({
       initialDate: '2026-12-30',

@@ -354,7 +354,7 @@ describe('App integration smoke flow', () => {
     );
     expect(screen.getByTestId('mobil-message').textContent).toContain('Ресепшн: КРАВЧУК Д.О.');
     expect(screen.getByTestId('nashe-message').textContent).toContain(
-      '_*Добовий наряд* _*28.12.2026*_',
+      '_*Добовий наряд 28.12.2026*_',
     );
     expect(screen.getByTestId('nashe-message').textContent).toContain(
       'ЛИТВИНЕНКО М.Ю. ДЕМЧЕНКО О.П. МОРОЗЕНКО О.І.',

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   addDaysIso,
   formatDateDots,
@@ -58,6 +58,7 @@ interface StaffFieldProps {
 function StaffField({ field, value, options, warnings, optional, onChange }: StaffFieldProps) {
   const id = `field-${field}`;
   const warningText = warnings.map((warning) => warning.message).join('; ');
+  const keepSelectionOnClick = useRef(false);
   return (
     <div className={`field${warnings.length > 0 ? ' field--warning' : ''}`} data-field={field}>
       {warnings.length > 0 && (
@@ -75,6 +76,23 @@ function StaffField({ field, value, options, warnings, optional, onChange }: Sta
         list={`${id}-options`}
         value={value}
         onChange={(event) => onChange(event.target.value)}
+        onFocus={(event) => {
+          if (event.currentTarget.value) {
+            event.currentTarget.select();
+            keepSelectionOnClick.current = true;
+          } else {
+            keepSelectionOnClick.current = false;
+          }
+        }}
+        onMouseUp={(event) => {
+          if (keepSelectionOnClick.current) {
+            event.preventDefault();
+            keepSelectionOnClick.current = false;
+          }
+        }}
+        onBlur={() => {
+          keepSelectionOnClick.current = false;
+        }}
         placeholder="Почніть вводити прізвище…"
         autoComplete="off"
         aria-invalid={warnings.length > 0 || undefined}

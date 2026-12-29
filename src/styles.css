@@ -228,27 +228,51 @@ p {
   min-width: 0;
 }
 
-.connection-pill {
+.google-login-button {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 7px 12px;
-  border: 1px solid var(--border-strong);
+  padding: 7px 15px;
+  border: 1px solid var(--primary);
   border-radius: 999px;
-  background: var(--surface-tint);
-  color: var(--muted-strong);
-  font-size: 0.76rem;
+  background: var(--primary);
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.78rem;
   font-weight: 700;
   white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 6px 14px rgb(15 118 110 / 22%);
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
-.connection-pill--on {
-  background: var(--primary-soft);
+.google-login-button:hover:not(:disabled) {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+}
+
+.google-login-button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.google-login-button--done {
   border-color: var(--primary-border);
+  background: var(--primary-soft);
   color: var(--primary);
+  box-shadow: none;
+  cursor: default;
 }
 
-.connection-pill__dot {
+.google-login-button--done:hover:not(:disabled) {
+  border-color: var(--primary-border);
+  background: var(--primary-soft);
+}
+
+.google-login-button__dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -563,13 +587,43 @@ p {
   background-image: none;
 }
 
-.field input[list]::-webkit-calendar-picker-indicator {
-  display: none !important;
-  width: 0 !important;
-  height: 0 !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  opacity: 0 !important;
+.field--staff {
+  position: relative;
+}
+
+.staff-suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  box-shadow: 0 10px 24px rgb(120 86 40 / 16%);
+  max-height: 220px;
+  overflow: auto;
+}
+
+.staff-suggestion {
+  padding: 7px 9px;
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.staff-suggestion:hover,
+.staff-suggestion--active {
+  background: var(--primary-soft);
+  color: var(--primary);
 }
 
 .field input:focus,
@@ -1030,9 +1084,8 @@ p {
     justify-content: flex-start;
   }
 
-  .connection-pill {
-    align-self: flex-start;
-    padding: 5px 11px;
+  .google-login-button {
+    padding: 5px 12px;
   }
 
   .offline-banner {

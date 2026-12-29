@@ -69,13 +69,20 @@ export function App() {
               source={app.workbook?.source ?? null}
               cachedAt={app.workbook?.cachedAt}
             />
-            <div
-              className={`connection-pill${app.tokenPresent ? ' connection-pill--on' : ''}`}
+            <button
+              type="button"
+              className={`google-login-button${
+                app.tokenPresent ? ' google-login-button--done' : ''
+              }`}
               data-testid="header-google-status"
+              onClick={() => {
+                if (!app.tokenPresent) void app.signIn();
+              }}
+              disabled={app.busy === 'signin'}
             >
-              <span className="connection-pill__dot" aria-hidden="true" />
-              Google: {app.tokenPresent ? 'вхід виконано' : 'не підключено'}
-            </div>
+              {app.tokenPresent && <span className="google-login-button__dot" aria-hidden="true" />}
+              {app.busy === 'signin' ? 'Вхід…' : app.tokenPresent ? 'Вхід виконано' : 'Вхід'}
+            </button>
           </div>
         </header>
 

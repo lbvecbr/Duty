@@ -42,9 +42,13 @@ function renderPage(options: {
 }
 
 function datalistValues(container: HTMLElement, field: string): string[] {
-  return Array.from(container.querySelectorAll(`#field-${field}-options option`)).map(
-    (option) => (option as HTMLOptionElement).value,
-  );
+  const input = container.querySelector(`#field-${field}`) as HTMLInputElement;
+  fireEvent.focus(input);
+  const values = Array.from(
+    container.querySelectorAll(`[data-field="${field}"] [role="option"]`),
+  ).map((option) => option.getAttribute('data-value') ?? option.textContent ?? '');
+  fireEvent.blur(input);
+  return values;
 }
 
 describe('SchedulePage', () => {
@@ -71,6 +75,14 @@ describe('SchedulePage', () => {
     fireEvent.focus(empty);
     expect(empty.selectionStart).toBe(0);
     expect(empty.selectionEnd).toBe(0);
+  });
+
+  it('inserts the highlighted suggestion into the field with Tab', () => {
+    renderPage({ initialDate: '2026-12-30' });
+    const input = screen.getByLabelText('Черговий ГК') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'ЛЕВЧЕНКО' } });
+    fireEvent.keyDown(input, { key: 'Tab' });
+    expect(input).toHaveValue('ЛЕВЧЕНКО Максиміліан Анатолійович');
   });
 
   it('opens an empty form for a date without a row and applies the default vehicle', () => {
@@ -147,6 +159,16 @@ describe('SchedulePage', () => {
     const bp = datalistValues(container, 'bp1');
     expect(bp).toContain('ДЕМЧЕНКО Олег Павлович');
     expect(bp).not.toContain('МЕЛЬНИК Олег Вячеславович');
+
+    const gkInput = screen.getByLabelText('Черговий ГК');
+    fireEvent.focus(gkInput);
+    const gkOption = container.querySelector(
+      '[data-field="dutyGk"] [role="option"][data-value="ІВАНЕНКО Дмитро Геннадійович"]',
+    );
+    expect(gkOption?.getAttribute('data-value')).toBe('ІВАНЕНКО Дмитро Геннадійович');
+    expect(gkOption?.textContent).toBe('ІВАНЕНКО Д.Г.');
+    fireEvent.click(gkOption!);
+    expect(gkInput).toHaveValue('ІВАНЕНКО Дмитро Геннадійович');
 
     const vehicleOptions = Array.from(
       (screen.getByLabelText('Автомобіль') as HTMLSelectElement).options,

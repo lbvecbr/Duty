@@ -8,6 +8,7 @@ import {
 } from '../domain/dates';
 import { getOptionsForField } from '../domain/candidates';
 import { formForDate } from '../domain/schedule';
+import { toShortName } from '../domain/names';
 import {
   FIELD_LABELS,
   type FormFieldKey,
@@ -59,8 +60,28 @@ function StaffField({ field, value, options, warnings, optional, onChange }: Sta
   const id = `field-${field}`;
   const warningText = warnings.map((warning) => warning.message).join('; ');
   const keepSelectionOnClick = useRef(false);
+  const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const query = value.trim().toLowerCase();
+  const exactMatch = options.some((option) => option.trim().toLowerCase() === query);
+  const filteredOptions =
+    !query || exactMatch
+      ? options
+      : options.filter((option) => option.toLowerCase().includes(query));
+  const showSuggestions = open && filteredOptions.length > 0;
+  const listId = `${id}-suggestions`;
+
+  const selectOption = (option: string) => {
+    onChange(option);
+    setOpen(false);
+    setActiveIndex(-1);
+  };
+
   return (
-    <div className={`field${warnings.length > 0 ? ' field--warning' : ''}`} data-field={field}>
+    <div
+      className={`field field--staff${warnings.length > 0 ? ' field--warning' : ''}`}
+      data-field={field}
+    >
       {warnings.length > 0 && (
         <p className="field-warning" id={`${id}-warning`} role="status">
           {warningText}
@@ -73,9 +94,19 @@ function StaffField({ field, value, options, warnings, optional, onChange }: Sta
       <input
         id={id}
         type="text"
-        list={`${id}-options`}
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={showSuggestions}
+        aria-controls={listId}
+        aria-activedescendant={
+          showSuggestions && activeIndex >= 0 ? `${id}-option-${activeIndex}` : undefined
+        }
         value={value}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(event) => {
+          onChange(event.target.value);
+          setOpen(true);
+          setActiveIndex(-1);
+        }}
         onFocus={(event) => {
           if (event.currentTarget.value) {
             event.currentTarget.select();
@@ -83,6 +114,7 @@ function StaffField({ field, value, options, warnings, optional, onChange }: Sta
           } else {
             keepSelectionOnClick.current = false;
           }
+          setOpen(true);
         }}
         onMouseUp={(event) => {
           if (keepSelectionOnClick.current) {
@@ -90,19 +122,58 @@ function StaffField({ field, value, options, warnings, optional, onChange }: Sta
             keepSelectionOnClick.current = false;
           }
         }}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            setOpen(true);
+            setActiveIndex((index) => Math.min(index + 1, filteredOptions.length - 1));
+          } else if (event.key === 'ArrowUp') {
+            event.preventDefault();
+            setActiveIndex((index) => Math.max(index - 1, -1));
+          } else if (event.key === 'Enter' && showSuggestions && activeIndex >= 0) {
+            event.preventDefault();
+            const option = filteredOptions[activeIndex];
+            if (option) selectOption(option);
+          } else if (event.key === 'Tab' && showSuggestions) {
+            const index =
+              activeIndex >= 0 ? activeIndex : filteredOptions.length === 1 ? 0 : -1;
+            const option = index >= 0 ? filteredOptions[index] : undefined;
+            if (option) selectOption(option);
+          } else if (event.key === 'Escape' && showSuggestions) {
+            event.preventDefault();
+            setOpen(false);
+            setActiveIndex(-1);
+          }
+        }}
         onBlur={() => {
           keepSelectionOnClick.current = false;
+          setOpen(false);
+          setActiveIndex(-1);
         }}
         placeholder="Почніть вводити прізвище…"
         autoComplete="off"
         aria-invalid={warnings.length > 0 || undefined}
         aria-describedby={warnings.length > 0 ? `${id}-warning` : undefined}
       />
-      <datalist id={`${id}-options`}>
-        {options.map((option) => (
-          <option key={option} value={option} />
-        ))}
-      </datalist>
+      {showSuggestions && (
+        <ul className="staff-suggestions" id={listId} role="listbox" aria-label="Підказки ПІБ">
+          {filteredOptions.map((option, index) => (
+            <li
+              key={option}
+              id={`${id}-option-${index}`}
+              role="option"
+              aria-selected={index === activeIndex}
+              data-value={option}
+              className={`staff-suggestion${index === activeIndex ? ' staff-suggestion--active' : ''}`}
+              onMouseDown={(event) => event.preventDefault()}
+              onMouseEnter={() => setActiveIndex(index)}
+              onClick={() => selectOption(option)}
+            >
+              {toShortName(option)}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

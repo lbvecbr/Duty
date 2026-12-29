@@ -1,5 +1,5 @@
 import { addDaysIso } from './dates';
-import { findStaff, normalizeName } from './names';
+import { findStaff, normalizeName, toShortName } from './names';
 import {
   STAFF_FIELD_KEYS,
   type FormFieldKey,
@@ -44,7 +44,7 @@ export function evaluateWarnings(
       warnings.push({
         field,
         rule: 'duplicate',
-        message: `Дублікат: ${raw} уже призначено на іншу роль цього дня`,
+        message: `Дублікат: ${toShortName(raw)}`,
       });
     }
     // keep TS aware that key is used

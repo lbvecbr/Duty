@@ -632,11 +632,15 @@ p {
 }
 
 .field-warning {
-  margin: 0 0 3px;
+  max-width: 100%;
+  margin: 0 0 2px;
+  overflow: hidden;
   color: var(--danger);
   font-size: 0.7rem;
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* ---------- Buttons ---------- */

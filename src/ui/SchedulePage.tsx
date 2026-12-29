@@ -83,7 +83,7 @@ function StaffField({ field, value, options, warnings, optional, onChange }: Sta
       data-field={field}
     >
       {warnings.length > 0 && (
-        <p className="field-warning" id={`${id}-warning`} role="status">
+        <p className="field-warning" id={`${id}-warning`} role="status" title={warningText}>
           {warningText}
         </p>
       )}
@@ -193,7 +193,7 @@ function SelectField({ field, value, options, warnings, onChange }: SelectFieldP
   return (
     <div className={`field${warnings.length > 0 ? ' field--warning' : ''}`} data-field={field}>
       {warnings.length > 0 && (
-        <p className="field-warning" id={`${id}-warning`} role="status">
+        <p className="field-warning" id={`${id}-warning`} role="status" title={warningText}>
           {warningText}
         </p>
       )}

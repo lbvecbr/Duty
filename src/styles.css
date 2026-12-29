@@ -1088,8 +1088,9 @@ p {
     order: 2;
     align-self: flex-start;
     margin-top: 1px;
-    padding: 3px 9px;
-    font-size: 0.7rem;
+    min-width: 58px;
+    padding: 3px 14px;
+    font-size: 0.72rem;
   }
 
   .offline-banner {
@@ -1211,9 +1212,10 @@ p {
   }
 
   .save-row {
-    bottom: 8px;
-    padding: 10px;
-    border-radius: 16px;
+    bottom: 0;
+    margin-bottom: 0;
+    padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+    border-radius: 16px 16px 0 0;
   }
 
   .save-row .button--primary {

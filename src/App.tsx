@@ -63,27 +63,25 @@ export function App() {
             <h1>Чергування 3 відділу</h1>
             <p className="subtitle">Графік, накази та повідомлення</p>
           </div>
-          <div className="app-header__meta">
-            <OfflineBanner
-              online={app.online}
-              source={app.workbook?.source ?? null}
-              cachedAt={app.workbook?.cachedAt}
-            />
-            <button
-              type="button"
-              className={`google-login-button${
-                app.tokenPresent ? ' google-login-button--done' : ''
-              }`}
-              data-testid="header-google-status"
-              onClick={() => {
-                if (!app.tokenPresent) void app.signIn();
-              }}
-              disabled={app.busy === 'signin'}
-            >
-              {app.tokenPresent && <span className="google-login-button__dot" aria-hidden="true" />}
-              {app.busy === 'signin' ? 'Вхід…' : app.tokenPresent ? 'Вхід виконано' : 'Вхід'}
-            </button>
-          </div>
+          <OfflineBanner
+            online={app.online}
+            source={app.workbook?.source ?? null}
+            cachedAt={app.workbook?.cachedAt}
+          />
+          <button
+            type="button"
+            className={`google-login-button${
+              app.tokenPresent ? ' google-login-button--done' : ''
+            }`}
+            data-testid="header-google-status"
+            onClick={() => {
+              if (!app.tokenPresent) void app.signIn();
+            }}
+            disabled={app.busy === 'signin'}
+          >
+            {app.tokenPresent && <span className="google-login-button__dot" aria-hidden="true" />}
+            {app.busy === 'signin' ? 'Вхід…' : app.tokenPresent ? 'Вхід виконано' : 'Вхід'}
+          </button>
         </header>
 
         {app.notice && <NoticeBanner notice={app.notice} onDismiss={app.dismissNotice} />}

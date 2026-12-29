@@ -995,45 +995,45 @@ p {
 
   .rail {
     position: sticky;
-    top: 8px;
+    top: 4px;
     height: auto;
     flex-direction: row;
-    gap: 10px;
-    margin: 0 0 12px;
-    padding: 10px 12px;
+    gap: 6px;
+    margin: 0 0 8px;
+    padding: 3px 5px;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
+    border-radius: 12px;
+    box-shadow: var(--shadow-soft);
   }
 
   .rail-logo {
-    width: 40px;
-    height: 40px;
+    width: 24px;
+    height: 24px;
     flex: 0 0 auto;
-    border-radius: 14px;
+    border-radius: 8px;
     background: var(--primary);
     color: #ffffff;
-    font-size: 1.15rem;
-    box-shadow: 0 6px 14px rgb(15 118 110 / 25%);
+    font-size: 0.8rem;
+    box-shadow: 0 3px 8px rgb(15 118 110 / 22%);
   }
 
   .rail-nav {
     flex: 1;
     flex-direction: row;
-    gap: 4px;
-    padding: 4px;
-    border-radius: 14px;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 10px;
     background: #f4ebdd;
   }
 
   .rail-btn {
     flex: 1;
     width: auto;
-    height: 38px;
+    height: 24px;
     border-color: transparent;
     color: #7b7163;
-    font-size: 0.82rem;
+    font-size: 0.7rem;
     font-weight: 700;
   }
 
@@ -1101,14 +1101,13 @@ p {
 
   .datebar {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
     grid-template-areas:
-      'prev display next'
-      'week week week'
-      'actions actions actions';
-    gap: 10px;
-    padding: 10px;
-    border-radius: 18px;
+      'prev display next actions'
+      'week week week week';
+    gap: 6px;
+    padding: 5px 7px;
+    border-radius: 14px;
   }
 
   .date-arrow--prev {
@@ -1120,28 +1119,29 @@ p {
   }
 
   .date-arrow {
-    width: 46px;
-    height: 54px;
-    border-radius: 16px;
+    width: 30px;
+    height: 34px;
+    border-radius: 11px;
+    font-size: 1rem;
   }
 
   .date-display {
     grid-area: display;
     align-items: center;
     min-width: 0;
-    padding: 6px 12px;
-    border-radius: 18px;
-    background: var(--surface);
-    box-shadow: var(--shadow-soft);
+    padding: 3px 8px;
+    border-radius: 12px;
+    background: var(--surface-soft);
+    box-shadow: none;
   }
 
   .datebar .date-display input {
     width: auto;
-    min-width: 132px;
+    min-width: 112px;
     height: 28px;
     border: 0;
     border-radius: 0;
-    font-size: 1.05rem;
+    font-size: 0.95rem;
     text-align: center;
   }
 
@@ -1150,23 +1150,35 @@ p {
     margin-left: 0;
     justify-content: center;
     overflow-x: auto;
-    padding-bottom: 2px;
+    padding-bottom: 0;
   }
 
   .week-day {
-    width: 44px;
-    border-radius: 13px;
+    width: 36px;
+    border-radius: 9px;
+    padding: 2px 0;
+  }
+
+  .week-day__name {
+    font-size: 0.52rem;
+  }
+
+  .week-day__day {
+    font-size: 0.74rem;
   }
 
   .date-actions {
     grid-area: actions;
+    align-items: center;
+    gap: 4px;
     margin-left: 0;
-    justify-content: flex-start;
+    justify-content: flex-end;
   }
 
   .date-chip {
-    padding: 7px 15px;
-    font-size: 0.78rem;
+    padding: 5px 9px;
+    font-size: 0.68rem;
+    white-space: nowrap;
   }
 
   .form-section {

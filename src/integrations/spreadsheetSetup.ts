@@ -12,7 +12,7 @@ import {
 } from './sheets';
 import { SETTING_KEYS } from './storage';
 
-export const SCHEMA_VERSION = '2';
+export const SCHEMA_VERSION = '3';
 
 export const LISTS_HEADERS = ['ГК', 'Оберіг', 'Черговий_водій', 'Ресепшн', 'Загальні'];
 
@@ -76,40 +76,54 @@ export function buildListFormulas(separator: FormulaSeparator = ','): string[] {
 export const LISTS_FORMULAS = buildListFormulas(',');
 export const SETTINGS_HEADERS = ['Ключ', 'Значення'];
 
-export const DUPLICATE_RULE_FORMULA = '=AND($A2<>"",B2<>"",COUNTIF($B2:$Q2,B2)>1)';
-export const CAMERA_RULE_FORMULA =
-  '=AND($A2<>"",L2<>"",COUNTIFS($A:$A,$A2-1,$L:$L,L2)>0)';
-export const DRIVER_RULE_FORMULA =
-  '=AND($A2<>"",I2<>"",COUNTIFS($A:$A,$A2-1,$I:$I,I2)>0)';
-export const OBERIH_RULE_FORMULA =
-  '=AND($A2<>"",C2<>"",COUNTIFS($A:$A,$A2-1,$C:$C,C2)>0,COUNTIFS($A:$A,$A2-2,$C:$C,C2)>0,COUNTIFS($A:$A,$A2-3,$C:$C,C2)>0)';
+function conditionalRuleFormulas(separator: FormulaSeparator) {
+  const s = separator;
+  return {
+    duplicates: `=AND($A2<>""${s}B2<>""${s}COUNTIF($B2:$Q2${s}B2)>1)`,
+    cameraYesterday: `=AND($A2<>""${s}L2<>""${s}COUNTIFS($A:$A${s}$A2-1${s}$L:$L${s}L2)>0)`,
+    driverYesterday: `=AND($A2<>""${s}I2<>""${s}COUNTIFS($A:$A${s}$A2-1${s}$I:$I${s}I2)>0)`,
+    oberih4: `=AND($A2<>""${s}C2<>""${s}COUNTIFS($A:$A${s}$A2-1${s}$C:$C${s}C2)>0${s}COUNTIFS($A:$A${s}$A2-2${s}$C:$C${s}C2)>0${s}COUNTIFS($A:$A${s}$A2-3${s}$C:$C${s}C2)>0)`,
+  };
+}
 
-export const CONDITIONAL_RULES = [
-  {
-    name: 'duplicates',
-    formula: DUPLICATE_RULE_FORMULA,
-    startColumnIndex: 1,
-    endColumnIndex: 17,
-  },
-  {
-    name: 'cameraYesterday',
-    formula: CAMERA_RULE_FORMULA,
-    startColumnIndex: 11,
-    endColumnIndex: 12,
-  },
-  {
-    name: 'driverYesterday',
-    formula: DRIVER_RULE_FORMULA,
-    startColumnIndex: 8,
-    endColumnIndex: 9,
-  },
-  {
-    name: 'oberih4',
-    formula: OBERIH_RULE_FORMULA,
-    startColumnIndex: 2,
-    endColumnIndex: 3,
-  },
-] as const;
+export function buildConditionalRules(separator: FormulaSeparator = ',') {
+  const formulas = conditionalRuleFormulas(separator);
+  return [
+    {
+      name: 'duplicates',
+      formula: formulas.duplicates,
+      startColumnIndex: 1,
+      endColumnIndex: 17,
+    },
+    {
+      name: 'cameraYesterday',
+      formula: formulas.cameraYesterday,
+      startColumnIndex: 11,
+      endColumnIndex: 12,
+    },
+    {
+      name: 'driverYesterday',
+      formula: formulas.driverYesterday,
+      startColumnIndex: 8,
+      endColumnIndex: 9,
+    },
+    {
+      name: 'oberih4',
+      formula: formulas.oberih4,
+      startColumnIndex: 2,
+      endColumnIndex: 3,
+    },
+  ] as const;
+}
+
+const DEFAULT_RULE_FORMULAS = conditionalRuleFormulas(',');
+
+export const DUPLICATE_RULE_FORMULA = DEFAULT_RULE_FORMULAS.duplicates;
+export const CAMERA_RULE_FORMULA = DEFAULT_RULE_FORMULAS.cameraYesterday;
+export const DRIVER_RULE_FORMULA = DEFAULT_RULE_FORMULAS.driverYesterday;
+export const OBERIH_RULE_FORMULA = DEFAULT_RULE_FORMULAS.oberih4;
+
+export const CONDITIONAL_RULES = buildConditionalRules(',');
 
 const PEOPLE_VALIDATIONS: { columnIndex: number; formula: string }[] = [
   { columnIndex: 1, formula: '=Списки!A2:A' }, // Черговий_ГК -> ГК
@@ -171,6 +185,7 @@ function validationRequest(
 export function buildStructureRequests(
   ids: SetupSheetIds,
   existingOwnRuleIndexes: number[] = [],
+  separator: FormulaSeparator = ',',
 ): Record<string, unknown>[] {
   const requests: Record<string, unknown>[] = [];
 
@@ -265,7 +280,7 @@ export function buildStructureRequests(
     requests.push(validationRequest(ids.schedule, item.columnIndex, item.formula, true));
   }
 
-  for (const rule of CONDITIONAL_RULES) {
+  for (const rule of buildConditionalRules(separator)) {
     requests.push({
       addConditionalFormatRule: {
         rule: {
@@ -457,7 +472,8 @@ export async function prepareSpreadsheet(
     throw new AppError('api', 'Не вдалося отримати ідентифікатори службових аркушів.');
   }
 
-  const ownFormulas = new Set<string>(CONDITIONAL_RULES.map((rule) => rule.formula));
+  const separator = formulaSeparator(locale);
+  const ownFormulas = new Set<string>(buildConditionalRules(separator).map((rule) => rule.formula));
   const existingOwnRuleIndexes: number[] = [];
   (scheduleSheet.conditionalFormats ?? []).forEach((rule, index) => {
     const formula = rule.booleanRule?.condition?.values?.[0]?.userEnteredValue;
@@ -471,6 +487,7 @@ export async function prepareSpreadsheet(
       settings: settingsSheet.sheetId,
     },
     existingOwnRuleIndexes,
+    separator,
   );
   await sheetsBatchUpdate(spreadsheetId, token, requests, 'налаштування структури аркуша Чергування');
 

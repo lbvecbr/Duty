@@ -100,6 +100,19 @@ describe('SchedulePage', () => {
     expect(screen.getByTestId('row-status')).toHaveTextContent('Новий день');
   });
 
+  it('shows the week strip around the selected day and switches date on day click', () => {
+    renderPage({ initialDate: '2026-12-28' });
+    const nextDay = screen.getByRole('button', { name: 'Вт, 29.12.2026' });
+    expect(screen.getByRole('button', { name: 'Пн, 28.12.2026' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    fireEvent.click(nextDay);
+    expect(screen.getByLabelText('Дата')).toHaveValue('2026-12-29');
+    expect(nextDay).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('row-status')).toHaveTextContent('Новий день');
+  });
+
   it('builds searchable candidate lists per role and dropdowns for equipment', () => {
     const { container } = renderPage();
     const gk = datalistValues(container, 'dutyGk');

@@ -82,4 +82,26 @@ describe('local storage helpers', () => {
       lastVehicle: 'Авто 2',
     });
   });
+
+  it('ignores sheet error markers in Налаштування and falls back to local defaults', () => {
+    saveLocalDefaults({
+      recipientOrder: 'local-order',
+      recipientDaily: 'local-daily',
+      lastVehicle: 'Авто 1',
+    });
+    expect(
+      settingsFromSheet(
+        {
+          [SETTING_KEYS.recipientOrder]: '#ERROR!',
+          [SETTING_KEYS.recipientDaily]: '#N/A',
+          [SETTING_KEYS.lastVehicle]: '#VALUE!',
+        },
+        loadLocalDefaults(),
+      ),
+    ).toEqual({
+      recipientOrder: 'local-order',
+      recipientDaily: 'local-daily',
+      lastVehicle: 'Авто 1',
+    });
+  });
 });

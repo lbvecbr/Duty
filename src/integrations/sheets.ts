@@ -311,14 +311,14 @@ export async function writeAppSetting(
   if (rowNumber > 0) {
     const range = `${table}!B${rowNumber}`;
     const response = await googleFetch(
-      `${SHEETS_API}/${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(range)}?valueInputOption=USER_ENTERED`,
+      `${SHEETS_API}/${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(range)}?valueInputOption=RAW`,
       { method: 'PUT', headers, body: JSON.stringify({ values: [[value]] }) },
     );
     if (!response.ok) await fail(response, 'збереження налаштування');
     return;
   }
   const response = await googleFetch(
-    `${SHEETS_API}/${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(`${table}!A:B`)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
+    `${SHEETS_API}/${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(`${table}!A:B`)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
     { method: 'POST', headers, body: JSON.stringify({ values: [[key, value]] }) },
   );
   if (!response.ok) await fail(response, 'збереження налаштування');

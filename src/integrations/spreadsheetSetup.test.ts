@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { scheduleHeaders } from '../domain/sheetParsers';
 import {
+  buildConditionalRules,
   buildStructureRequests,
   CAMERA_RULE_FORMULA,
   DRIVER_RULE_FORMULA,
@@ -86,6 +87,26 @@ describe('buildStructureRequests', () => {
     expect(CAMERA_RULE_FORMULA).toContain('L2<>');
     expect(DRIVER_RULE_FORMULA).toContain('I2<>');
     expect(OBERIH_RULE_FORMULA).toContain('COUNTIFS($A:$A,$A2-3,$C:$C,C2)>0');
+  });
+
+  it('localizes conditional formatting formulas for semicolon locales', () => {
+    const localized = buildConditionalRules(';');
+    expect(localized).toHaveLength(4);
+    for (const rule of localized) {
+      expect(rule.formula).toContain(';');
+      expect(rule.formula).not.toContain(',');
+    }
+    expect(localized[0].formula).toBe('=AND($A2<>"";B2<>"";COUNTIF($B2:$Q2;B2)>1)');
+    expect(localized[3].formula).toContain('COUNTIFS($A:$A;$A2-3;$C:$C;C2)>0');
+
+    const requests = buildStructureRequests(IDS, [], ';') as any[];
+    const formulas = requests
+      .filter((request) => request.addConditionalFormatRule)
+      .map(
+        (request) =>
+          request.addConditionalFormatRule.rule.booleanRule.condition.values[0].userEnteredValue,
+      );
+    expect(formulas).toEqual(localized.map((rule) => rule.formula));
   });
 
   it('formats the date column, freezes headers and sizes columns', () => {
@@ -282,7 +303,16 @@ describe('prepareSpreadsheet orchestration', () => {
     ]);
     const structureRequests = batchUpdates[1];
     expect(structureRequests.filter((request) => request.setDataValidation)).toHaveLength(16);
-    expect(structureRequests.filter((request) => request.addConditionalFormatRule)).toHaveLength(4);
+    const conditionalRules = structureRequests.filter(
+      (request) => request.addConditionalFormatRule,
+    );
+    expect(conditionalRules).toHaveLength(4);
+    for (const request of conditionalRules) {
+      const formula = request.addConditionalFormatRule.rule.booleanRule.condition.values[0]
+        .userEnteredValue as string;
+      expect(formula).toContain(';');
+      expect(formula).not.toContain(',');
+    }
 
     expect(valuesUpdates[0].valueInputOption).toBe('USER_ENTERED');
     const data = valuesUpdates[0].data;

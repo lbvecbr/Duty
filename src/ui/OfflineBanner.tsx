@@ -18,7 +18,11 @@ export function OfflineBanner({ online, source, cachedAt }: OfflineBannerProps) 
     ? 'Офлайн-режим: показано збережені дані, зберегти зміни зараз неможливо.'
     : `Показано збережені дані${saved ? ` (оновлено ${saved})` : ''}.`;
   return (
-    <div className="offline-banner" role="status" data-testid="offline-banner">
+    <div
+      className={`offline-banner${online ? '' : ' offline-banner--offline'}`}
+      role="status"
+      data-testid="offline-banner"
+    >
       {text}
     </div>
   );

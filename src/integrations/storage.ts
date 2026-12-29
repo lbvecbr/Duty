@@ -100,15 +100,24 @@ export const SETTING_KEYS = {
   schemaVersion: 'schema_version',
 } as const;
 
+const SHEET_ERROR_VALUE = /^#(?:ERROR!|N\/A|REF!|VALUE!|NAME\?|DIV\/0!|NULL!|NUM!)$/i;
+
+function cleanSheetSetting(value: string | undefined): string {
+  const text = value?.trim() ?? '';
+  if (!text || SHEET_ERROR_VALUE.test(text)) return '';
+  return text;
+}
+
 export function settingsFromSheet(
   sheetSettings: Record<string, string>,
   localDefaults: OrderRecipientsSettings,
 ): OrderRecipientsSettings {
   return {
     recipientOrder:
-      sheetSettings[SETTING_KEYS.recipientOrder]?.trim() || localDefaults.recipientOrder,
+      cleanSheetSetting(sheetSettings[SETTING_KEYS.recipientOrder]) || localDefaults.recipientOrder,
     recipientDaily:
-      sheetSettings[SETTING_KEYS.recipientDaily]?.trim() || localDefaults.recipientDaily,
-    lastVehicle: sheetSettings[SETTING_KEYS.lastVehicle]?.trim() || localDefaults.lastVehicle,
+      cleanSheetSetting(sheetSettings[SETTING_KEYS.recipientDaily]) || localDefaults.recipientDaily,
+    lastVehicle:
+      cleanSheetSetting(sheetSettings[SETTING_KEYS.lastVehicle]) || localDefaults.lastVehicle,
   };
 }

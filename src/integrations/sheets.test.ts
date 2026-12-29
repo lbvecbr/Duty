@@ -238,13 +238,13 @@ describe('Google Sheets client', () => {
 
     await writeAppSetting('sheet-id', 'token', 'recipient_order', '+380 50 000 0017');
     expect(calls[1].method).toBe('PUT');
-    expect(calls[1].url).toContain("/values/'Налаштування'!B2?valueInputOption=USER_ENTERED");
+    expect(calls[1].url).toContain("/values/'Налаштування'!B2?valueInputOption=RAW");
     expect(JSON.parse(calls[1].body!).values).toEqual([['+380 50 000 0017']]);
 
     calls.length = 0;
     await writeAppSetting('sheet-id', 'token', 'last_vehicle', 'Renault Duster');
     expect(calls[1].method).toBe('POST');
-    expect(calls[1].url).toContain("/values/'Налаштування'!A:B:append");
+    expect(calls[1].url).toContain("/values/'Налаштування'!A:B:append?valueInputOption=RAW");
     expect(JSON.parse(calls[1].body!).values).toEqual([['last_vehicle', 'Renault Duster']]);
   });
 });

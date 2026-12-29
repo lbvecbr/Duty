@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { addDaysIso, formatDateDots, todayIso, tomorrowIso } from '../domain/dates';
+import {
+  addDaysIso,
+  formatDateDots,
+  parseIsoDate,
+  todayIso,
+  tomorrowIso,
+} from '../domain/dates';
 import { getOptionsForField } from '../domain/candidates';
 import { formForDate } from '../domain/schedule';
 import {
@@ -26,6 +32,18 @@ export interface SchedulePageProps {
   onGenerate: (dateIso: string, form: FormState) => Promise<GeneratedOrders>;
   onOpenSettings: () => void;
   onRefresh?: () => void | Promise<void>;
+}
+
+const WEEKDAY_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'] as const;
+
+function weekDaysFor(iso: string): { iso: string; label: string; day: string }[] {
+  const { year, month, day } = parseIsoDate(iso);
+  const weekday = (new Date(Date.UTC(year, month - 1, day)).getUTCDay() + 6) % 7;
+  const monday = addDaysIso(iso, -weekday);
+  return WEEKDAY_SHORT.map((label, index) => {
+    const dayIso = addDaysIso(monday, index);
+    return { iso: dayIso, label, day: String(parseIsoDate(dayIso).day).padStart(2, '0') };
+  });
 }
 
 interface StaffFieldProps {
@@ -176,6 +194,7 @@ export function SchedulePage({
 
   const { reference } = workbook;
   const hasRow = workbook.scheduleRows.some((row) => row.date === dateIso);
+  const weekDays = weekDaysFor(dateIso);
 
   const updateField = (field: FormFieldKey, value: string) => {
     setForm((previous) => ({ ...previous, [field]: value }));
@@ -230,17 +249,19 @@ export function SchedulePage({
         </span>
       </div>
 
-      <div className="date-controls">
+      <div className="datebar">
         <button
           type="button"
-          className="button"
+          className="date-arrow date-arrow--prev"
           aria-label="Попередній день"
           onClick={() => setDateIso(addDaysIso(dateIso, -1))}
         >
-          ←
+          ‹
         </button>
-        <div className="field field--date">
-          <label htmlFor="duty-date">Дата</label>
+        <div className="date-display">
+          <label className="sr-only" htmlFor="duty-date">
+            Дата
+          </label>
           <input
             id="duty-date"
             type="date"
@@ -252,81 +273,110 @@ export function SchedulePage({
         </div>
         <button
           type="button"
-          className="button"
+          className="date-arrow date-arrow--next"
           aria-label="Наступний день"
           onClick={() => setDateIso(addDaysIso(dateIso, 1))}
         >
-          →
+          ›
         </button>
-        <button type="button" className="button" onClick={() => setDateIso(todayIso())}>
-          Сьогодні
-        </button>
-        <button type="button" className="button" onClick={() => setDateIso(tomorrowIso())}>
-          Завтра
-        </button>
-        <span className="date-label">{formatDateDots(dateIso)}</span>
+        <div className="date-week" role="group" aria-label="Дні тижня">
+          {weekDays.map((item) => (
+            <button
+              key={item.iso}
+              type="button"
+              className={`week-day${item.iso === dateIso ? ' week-day--active' : ''}`}
+              aria-label={`${item.label}, ${formatDateDots(item.iso)}`}
+              aria-pressed={item.iso === dateIso}
+              onClick={() => setDateIso(item.iso)}
+            >
+              <span className="week-day__name">{item.label}</span>
+              <strong className="week-day__day">{item.day}</strong>
+            </button>
+          ))}
+        </div>
+        <div className="date-actions">
+          <button type="button" className="date-chip" onClick={() => setDateIso(todayIso())}>
+            Сьогодні
+          </button>
+          <button type="button" className="date-chip" onClick={() => setDateIso(tomorrowIso())}>
+            Завтра
+          </button>
+        </div>
       </div>
 
-      <form onSubmit={handleSubmit} noValidate>
-        <fieldset className="form-section">
-          <legend>Чергові та група оповіщення</legend>
-          <div className="fields-grid">
-            {renderStaffField('dutyGk')}
-            {renderStaffField('oberih')}
-            {renderStaffField('groupSenior')}
-            {renderStaffField('driver')}
-            {renderStaffField('assistant')}
-            {renderStaffField('assistant2', true)}
+      <div className="schedule-layout">
+        <form className="schedule-form" onSubmit={handleSubmit} noValidate>
+          <fieldset className="form-section">
+            <legend>Чергові та група оповіщення</legend>
+            <div className="fields-grid">
+              {renderStaffField('dutyGk')}
+              {renderStaffField('oberih')}
+              {renderStaffField('groupSenior')}
+              {renderStaffField('driver')}
+              {renderStaffField('assistant')}
+              {renderStaffField('assistant2', true)}
+            </div>
+          </fieldset>
+
+          <fieldset className="form-section">
+            <legend>ЗКП, водій, ресепшн, автомобіль</legend>
+            <div className="fields-grid">
+              {renderStaffField('zkp')}
+              {renderStaffField('dutyDriver')}
+              {renderStaffField('reception')}
+              {renderSelectField('vehicle')}
+              {renderSelectField('bodyCamera')}
+            </div>
+          </fieldset>
+
+          <fieldset className="form-section">
+            <legend>Блок пост (необов’язково)</legend>
+            <div className="fields-grid">
+              {renderStaffField('bpSenior', true)}
+              {renderStaffField('bp1', true)}
+              {renderStaffField('bp2', true)}
+              {renderStaffField('bp3', true)}
+              {renderStaffField('bp4', true)}
+            </div>
+          </fieldset>
+
+          <div className="save-row">
+            <button type="submit" className="button button--primary" disabled={saving}>
+              {saving ? 'Збереження…' : 'Зберегти'}
+            </button>
+            <button
+              type="button"
+              className="button"
+              onClick={() => void onRefresh?.()}
+              disabled={!onRefresh || loading}
+            >
+              {loading ? 'Оновлення…' : 'Оновити дані'}
+            </button>
+            {saveSuccess && (
+              <span className="save-success" role="status">
+                Збережено
+              </span>
+            )}
+            {saveError && (
+              <p className="form-error" role="alert">
+                {saveError}
+              </p>
+            )}
+            <span className="save-hint">Дані зберігаються у Google-таблиці</span>
           </div>
-        </fieldset>
+        </form>
 
-        <fieldset className="form-section">
-          <legend>ЗКП, водій, ресепшн, автомобіль</legend>
-          <div className="fields-grid">
-            {renderStaffField('zkp')}
-            {renderStaffField('dutyDriver')}
-            {renderStaffField('reception')}
-            {renderSelectField('vehicle')}
-            {renderSelectField('bodyCamera')}
-          </div>
-        </fieldset>
-
-        <fieldset className="form-section">
-          <legend>Блок пост (необов’язково)</legend>
-          <div className="fields-grid">
-            {renderStaffField('bpSenior', true)}
-            {renderStaffField('bp1', true)}
-            {renderStaffField('bp2', true)}
-            {renderStaffField('bp3', true)}
-            {renderStaffField('bp4', true)}
-          </div>
-        </fieldset>
-
-        <div className="save-row">
-          <button type="submit" className="button button--primary" disabled={saving}>
-            {saving ? 'Збереження…' : 'Зберегти'}
-          </button>
-          {saveSuccess && (
-            <span className="save-success" role="status">
-              Збережено
-            </span>
-          )}
-          {saveError && (
-            <p className="form-error" role="alert">
-              {saveError}
-            </p>
-          )}
-        </div>
-      </form>
-
-      <ResultsSection
-        dateIso={dateIso}
-        form={form}
-        reference={reference}
-        settings={settings}
-        onUpdateSettings={onUpdateSettings}
-        onGenerate={onGenerate}
-      />
+        <aside className="schedule-results">
+          <ResultsSection
+            dateIso={dateIso}
+            form={form}
+            reference={reference}
+            settings={settings}
+            onUpdateSettings={onUpdateSettings}
+            onGenerate={onGenerate}
+          />
+        </aside>
+      </div>
     </section>
   );
 }

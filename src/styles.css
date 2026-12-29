@@ -1213,21 +1213,25 @@ p {
 
   .save-row {
     bottom: 0;
+    gap: 6px;
     margin-bottom: 0;
-    padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px));
-    border-radius: 16px 16px 0 0;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    border-radius: 14px 14px 0 0;
   }
 
   .save-row .button--primary {
     flex: 1 1 auto;
-    height: 48px;
-    border-radius: 15px;
-    font-size: 0.95rem;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 11px;
+    font-size: 0.82rem;
   }
 
   .save-row .button:not(.button--primary) {
-    height: 48px;
-    border-radius: 15px;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 11px;
+    font-size: 0.78rem;
   }
 
   .save-hint {
